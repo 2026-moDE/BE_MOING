@@ -57,6 +57,19 @@ public class User {
     @Column(name = "fcm_token", length = 255)
     private String fcmToken;
 
+    /**
+     * 프로필 공유 링크(/u/{shareToken})의 식별자.
+     *
+     * <p>순번 id를 쓰지 않는다. 공유 페이지는 비로그인으로 열리므로 /u/1, /u/2로 걸어가면
+     * 전체 회원의 닉네임과 프로필 사진을 누구나 수집할 수 있다. 닉네임도 쓸 수 없다 -
+     * {@link #updateNickname}으로 바뀌면 이미 뿌려진 링크가 끊긴다.
+     *
+     * <p>null인 행이 있다. 컬럼이 생기기 전에 가입한 유저는 백필이나 첫 조회 시점에 발급된다.
+     * unique 제약은 탈퇴 여부를 가리지 않으므로 중복 검사도 탈퇴 유저를 포함해야 한다.
+     */
+    @Column(name = "share_token", length = 16, unique = true)
+    private String shareToken;
+
     @Column(name = "terms_agreed", nullable = false)
     private boolean termsAgreed = false;
 
@@ -116,6 +129,16 @@ public class User {
 
     public void updateProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    /**
+     * 공유 토큰을 심는다. 발급과 재발급이 같은 동작이다.
+     *
+     * <p>재발급하면 이미 카톡·X에 뿌려진 옛 링크는 그 시점부터 404가 된다. 링크를
+     * 잘못 공유했을 때 사용자가 끊을 수 있어야 해서 교체 가능하게 둔다.
+     */
+    public void assignShareToken(String shareToken) {
+        this.shareToken = shareToken;
     }
 
     // 리사이즈된 프로필 이미지 URL (Lambda가 profile_original/ → profile/에 생성)

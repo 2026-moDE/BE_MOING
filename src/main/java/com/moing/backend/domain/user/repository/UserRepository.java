@@ -31,6 +31,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // 활성 유저 수
     long countByDeletedAtIsNull();
 
+    // 공유 링크(/u/{shareToken}) 조회. 탈퇴 유저는 @SQLRestriction으로 빠지므로
+    // 탈퇴한 계정의 링크는 자동으로 빈 결과(= 404 페이지)가 된다
+    Optional<User> findByShareToken(String shareToken);
+
+    /**
+     * 공유 토큰 중복 확인.
+     *
+     * <p>탈퇴 유저도 토큰을 그대로 들고 있고 DB의 unique 제약은 탈퇴 여부를 가리지 않는다.
+     * 파생 쿼리는 {@code @SQLRestriction}에 걸려 탈퇴 행을 못 보므로, 그걸로 검사하면
+     * "비어 있다"고 판단한 뒤 저장에서 제약 위반이 난다. 네이티브로 전체를 본다.
+     */
+    @Query(value = "SELECT COUNT(*) FROM users WHERE share_token = :shareToken", nativeQuery = true)
+    long countByShareTokenIncludeDeleted(@Param("shareToken") String shareToken);
+
+    // 토큰이 없는 활성 유저 (컬럼 추가 전에 가입한 유저 백필용)
+    List<User> findByShareTokenIsNull(Pageable pageable);
+
     // 닉네임 검색 (부분 일치)
     List<User> findByNicknameContaining(String nickname, Pageable pageable);
 

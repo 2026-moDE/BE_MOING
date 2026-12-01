@@ -62,6 +62,19 @@ aws:
 firebase:
   service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH}
 
+moing:
+  # 프로필 공유 (GET /u/{shareToken} 공개 랜딩, /api/users/me의 share_url)
+  share:
+    # 사용자에게 보이는 공유 링크의 호스트. api. 가 붙지 않은 서비스 도메인을 쓴다.
+    # 앱은 서버가 준 share_url을 그대로 쓰므로 여기만 바꾸면 앱 수정이 필요 없다.
+    base-url: ${MOING_SHARE_BASE_URL:https://moing.co.kr}
+    ios-store-url: ${MOING_SHARE_IOS_STORE_URL:https://apps.apple.com/kr/app/id6790777832}
+    android-store-url: ${MOING_SHARE_ANDROID_STORE_URL:https://play.google.com/store/apps/details?id=com.moing.app}
+    # 프로필 이미지가 없는 유저의 og:image 폴백. https 절대 URL이어야 하고
+    # 리다이렉트 없이 바로 이미지가 와야 한다(카카오 크롤러가 리다이렉트를 못 따라간다).
+    # 비워두면 og:image를 아예 넣지 않는다 - 깨진 URL보다 없는 편이 안전하다.
+    default-og-image-url: ${MOING_SHARE_DEFAULT_OG_IMAGE_URL:}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

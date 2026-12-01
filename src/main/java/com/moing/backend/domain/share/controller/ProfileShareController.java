@@ -60,6 +60,23 @@ public class ProfileShareController {
                         sharePageRenderer.renderNotFound(platform), CacheControl.noStore()));
     }
 
+    /**
+     * {@code /u/} 아래의 나머지 경로.
+     *
+     * <p>토큰 뒤에 뭔가 더 붙은 링크({@code /u/abc/xyz})나 {@code /u/} 자체가 여기로 온다.
+     * 핸들러가 없으면 정적 리소스 핸들러까지 내려가 전역 핸들러가 JSON으로 답하는데,
+     * 이 경로는 사람이 브라우저로 여는 곳이라 같은 404 페이지를 돌려준다.
+     *
+     * <p>{@code /u/{shareToken}}이 더 구체적이라 한 칸짜리 경로는 그쪽이 먼저 가져간다.
+     */
+    @GetMapping("/u/**")
+    public ResponseEntity<String> notFoundPage(
+            @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent
+    ) {
+        return html(HttpStatus.NOT_FOUND,
+                sharePageRenderer.renderNotFound(DevicePlatform.from(userAgent)), CacheControl.noStore());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleFailure(Exception e) {
         log.error("[ProfileShare] 공유 페이지 렌더링 실패", e);

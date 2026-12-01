@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 전역 예외 처리기
@@ -67,6 +68,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(ErrorCode.INVALID_INPUT.getStatus())
                 .body(ApiResponse.error(e.getParameterName() + " 파라미터가 필요합니다"));
+    }
+
+    /**
+     * 없는 정적 리소스 요청 - 404 반환.
+     *
+     * <p>어느 핸들러에도 걸리지 않은 경로는 정적 리소스 핸들러까지 내려가 이 예외가 된다.
+     * 아래 {@code Exception} 핸들러가 먼저 잡으면 "파일이 없다"가 500 + 스택 트레이스가 되는데,
+     * 서버가 고장난 것이 아니라 주소가 틀린 것이다. 오타 난 URL 하나로 로그가 불어나기도 한다.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResourceFoundException(NoResourceFoundException e) {
+        return ResponseEntity
+                .status(ErrorCode.NOT_FOUND.getStatus())
+                .body(ApiResponse.error(ErrorCode.NOT_FOUND.getMessage()));
     }
 
     // 처리되지 않은 모든 예외 처리 - 500 에러를 반환하고 스택 트레이스를 출력

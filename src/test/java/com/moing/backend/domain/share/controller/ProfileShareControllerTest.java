@@ -74,7 +74,7 @@ class ProfileShareControllerTest {
     @DisplayName("로그인하지 않아도 HTML 페이지가 열린다")
     void 비로그인_200() throws Exception {
         given(profileShareService.findByShareToken(TOKEN))
-                .willReturn(Optional.of(new SharedProfile(12L, "리니", null, TOKEN, 31L, 7L)));
+                .willReturn(Optional.of(new SharedProfile(12L, "리니", null, TOKEN)));
 
         MvcResult result = mockMvc.perform(get("/u/" + TOKEN).header(HttpHeaders.USER_AGENT, KAKAO_UA))
                 .andExpect(status().isOk())
@@ -88,7 +88,7 @@ class ProfileShareControllerTest {
                 .startsWith("<!DOCTYPE html>")
                 // 크롤러는 JS를 돌리지 않는다. 메타 태그가 응답 본문에 들어 있어야 한다
                 .contains("<meta property=\"og:title\" content=\"리니님의 모잉 프로필\">")
-                .contains("<meta property=\"og:description\" content=\"리뷰 31개 · 친구 7명\">")
+                .contains("<meta property=\"og:description\" content=\"모잉에서 프로필을 확인해보세요\">")
                 .contains("<meta name=\"twitter:card\" content=\"summary_large_image\">");
     }
 
@@ -114,7 +114,7 @@ class ProfileShareControllerTest {
     @DisplayName("한글 닉네임이 깨지지 않는다")
     void 한글_인코딩() throws Exception {
         given(profileShareService.findByShareToken(TOKEN))
-                .willReturn(Optional.of(new SharedProfile(12L, "성수동고래", null, TOKEN, 3L, 1L)));
+                .willReturn(Optional.of(new SharedProfile(12L, "성수동고래", null, TOKEN)));
 
         MvcResult result = mockMvc.perform(get("/u/" + TOKEN)).andReturn();
 
@@ -128,7 +128,7 @@ class ProfileShareControllerTest {
     @DisplayName("아이폰에서 열면 앱스토어로, 안드로이드에서 열면 플레이스토어로 보낸다")
     void 기기별_스토어() throws Exception {
         given(profileShareService.findByShareToken(TOKEN))
-                .willReturn(Optional.of(new SharedProfile(12L, "리니", null, TOKEN, 1L, 1L)));
+                .willReturn(Optional.of(new SharedProfile(12L, "리니", null, TOKEN)));
 
         String ios = mockMvc.perform(get("/u/" + TOKEN).header(HttpHeaders.USER_AGENT, IPHONE_UA))
                 .andReturn().getResponse().getContentAsString();

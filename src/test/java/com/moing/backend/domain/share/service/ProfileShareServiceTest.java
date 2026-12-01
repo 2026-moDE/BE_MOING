@@ -1,11 +1,5 @@
 package com.moing.backend.domain.share.service;
 
-import com.moing.backend.domain.follow.entity.Follow;
-import com.moing.backend.domain.follow.entity.FollowStatus;
-import com.moing.backend.domain.follow.repository.FollowRepository;
-import com.moing.backend.domain.review.entity.Review;
-import com.moing.backend.domain.review.entity.Visibility;
-import com.moing.backend.domain.review.repository.ReviewRepository;
 import com.moing.backend.domain.share.dto.SharedProfile;
 import com.moing.backend.domain.user.entity.SocialProvider;
 import com.moing.backend.domain.user.entity.User;
@@ -27,9 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 공유 토큰 발급과 공개 프로필 조회 테스트.
  *
- * <p>공유 페이지는 비로그인으로 열리므로 두 가지가 지켜져야 한다 -
- * <b>토큰은 추측할 수 없어야</b> 하고(그래야 /u/1, /u/2로 회원 전체를 긁지 못한다),
- * <b>조회자가 없다는 전제</b>가 리뷰 개수에도 적용돼야 한다(친구 공개 리뷰가 새면 안 된다).
+ * <p>공유 페이지는 비로그인으로 열린다. <b>토큰은 추측할 수 없어야</b> 하고(그래야
+ * /u/1, /u/2로 회원 전체를 긁지 못한다), <b>탈퇴한 계정의 링크는 열리지 않아야</b> 한다.
+ *
+ * <p>리뷰·친구 수는 페이지에 쓰지 않으므로 조회하지도 않는다.
  */
 @DataJpaTest
 @TestPropertySource(properties = {
@@ -42,11 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class ProfileShareServiceTest {
 
-    private static final long PLACE_ID = 10L;
-
     @Autowired private UserRepository userRepository;
-    @Autowired private ReviewRepository reviewRepository;
-    @Autowired private FollowRepository followRepository;
     @Autowired private EntityManager em;
 
     private ShareTokenService shareTokenService;
@@ -55,42 +46,20 @@ class ProfileShareServiceTest {
     @BeforeEach
     void setUp() {
         shareTokenService = new ShareTokenService(userRepository);
-        profileShareService = new ProfileShareService(userRepository, reviewRepository, followRepository);
+        profileShareService = new ProfileShareService(userRepository);
     }
 
     @Test
     @DisplayName("발급된 토큰으로 공개 프로필을 찾는다")
     void 토큰으로_찾는다() {
         User user = saveUser("리니");
-        User friend = saveUser("모잉");
-        reviewRepository.save(review(user.getId(), Visibility.PUBLIC));
-        reviewRepository.save(review(user.getId(), Visibility.PUBLIC));
-        followRepository.save(Follow.builder()
-                .followerId(user.getId()).followingId(friend.getId())
-                .status(FollowStatus.ACCEPTED).build());
-
         String token = shareTokenService.ensureIssued(user);
         flushAndClear();
 
         SharedProfile profile = profileShareService.findByShareToken(token).orElseThrow();
         assertThat(profile.userId()).isEqualTo(user.getId());
         assertThat(profile.nickname()).isEqualTo("리니");
-        assertThat(profile.reviewCount()).isEqualTo(2);
-        assertThat(profile.friendCount()).isEqualTo(1);
-    }
-
-    @Test
-    @DisplayName("친구 공개 리뷰는 개수에서 뺀다 - 이 페이지에는 조회자가 없다")
-    void 전체_공개_리뷰만_센다() {
-        User user = saveUser("리니");
-        reviewRepository.save(review(user.getId(), Visibility.PUBLIC));
-        reviewRepository.save(review(user.getId(), Visibility.FRIENDS));
-
-        String token = shareTokenService.ensureIssued(user);
-        flushAndClear();
-
-        assertThat(profileShareService.findByShareToken(token).orElseThrow().reviewCount())
-                .isEqualTo(1);
+        assertThat(profile.shareToken()).isEqualTo(token);
     }
 
     @Test
@@ -183,15 +152,6 @@ class ProfileShareServiceTest {
                 .nickname(nickname)
                 .email(nickname + "@moing.co.kr")
                 .build());
-    }
-
-    private static Review review(Long userId, Visibility visibility) {
-        return Review.builder()
-                .userId(userId)
-                .placeId(PLACE_ID)
-                .visibility(visibility)
-                .comment("기록")
-                .build();
     }
 
     private void flushAndClear() {

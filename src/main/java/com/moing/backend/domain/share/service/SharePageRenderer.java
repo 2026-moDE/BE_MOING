@@ -26,21 +26,31 @@ public class SharePageRenderer {
 
     private final ShareProperties shareProperties;
 
-    /** 프로필 공유 페이지 */
+    /**
+     * 카드 설명 문구.
+     *
+     * <p>리뷰·친구 수를 넣지 않는다. og:description은 링크를 받은 채팅방 전체에 뜨므로,
+     * 페이지를 열지 않은 사람에게까지 활동량이 그대로 보인다. 비로그인 공개 페이지가
+     * 그만큼을 알려줄 이유가 없다.
+     *
+     * <p>비워 두지도 않는다. 설명이 없으면 카톡 카드가 제목 한 줄만 남아 빈약해진다.
+     */
+    private static final String CARD_DESCRIPTION = "모잉에서 프로필을 확인해보세요";
+
+    /**
+     * 프로필 공유 페이지.
+     *
+     * <p>활동량(리뷰·친구 수)은 메타 태그에도 본문에도 넣지 않는다. 이 페이지가 보여주는
+     * 것은 "누구의 프로필인지"까지이고, 그 사람이 얼마나 썼는지는 앱에서 볼 일이다.
+     */
     public String renderProfile(SharedProfile profile, DevicePlatform platform) {
         String nickname = escape(profile.nickname());
         String title = nickname + "님의 모잉 프로필";
-        String description = "리뷰 " + count(profile.reviewCount()) + "개 · 친구 "
-                + count(profile.friendCount()) + "명";
 
         String body = """
                 <p class="brand">moing</p>
                 ${avatar}
                 <h1 class="headline">${nickname}</h1>
-                <ul class="stats">
-                  <li><b>${reviewCount}</b><span>리뷰</span></li>
-                  <li><b>${friendCount}</b><span>친구</span></li>
-                </ul>
                 <a class="btn btn-primary" href="moing://users/${userId}">앱에서 보기</a>
                 ${storeButtons}
                 <p class="note">앱이 설치돼 있지 않으면 설치 후 링크를 다시 열어주세요.</p>
@@ -49,7 +59,7 @@ public class SharePageRenderer {
         return page(Map.of(
                 "ogType", "profile",
                 "title", title,
-                "description", description,
+                "description", CARD_DESCRIPTION,
                 // 접속한 주소가 아니라 서버가 정한 정규 링크를 넣는다. 크롤러가 카드를
                 // 눌렀을 때 가는 곳이고, 같은 프로필이 여러 주소로 흩어지지 않게 한다
                 "ogUrl", escape(shareProperties.shareUrl(profile.shareToken())),
@@ -57,8 +67,6 @@ public class SharePageRenderer {
                 "body", fill(body, Map.of(
                         "avatar", avatar(profile.profileImageUrl(), profile.nickname()),
                         "nickname", nickname,
-                        "reviewCount", count(profile.reviewCount()),
-                        "friendCount", count(profile.friendCount()),
                         "userId", String.valueOf(profile.userId()),
                         "storeButtons", storeButtons(platform)
                 ))
@@ -160,10 +168,6 @@ public class SharePageRenderer {
         return new String(Character.toChars(nickname.codePointAt(0)));
     }
 
-    private static String count(long value) {
-        return String.format("%,d", value);
-    }
-
     // og:image와 <img>에 http나 상대 경로를 넣으면 카드가 안 뜨거나 혼합 콘텐츠가 된다
     private static String httpsOrNull(String url) {
         return (url != null && url.startsWith("https://")) ? url : null;
@@ -238,13 +242,10 @@ public class SharePageRenderer {
             .initial{display:flex;align-items:center;justify-content:center;background:#17171c;
               color:#fff;font-size:40px;font-weight:700;line-height:1}
             .headline{margin:0;font-size:22px;font-weight:700;line-height:1.35;word-break:break-all}
-            .stats{display:flex;margin:20px 0 28px;padding:0;list-style:none}
-            .stats li{flex:1;border-left:1px solid #ededf1}
-            .stats li:first-child{border-left:0}
-            .stats b{display:block;font-size:20px;font-weight:700}
-            .stats span{font-size:13px;color:#8b8b96}
             .btn{display:block;margin-top:10px;padding:15px;border-radius:14px;font-size:16px;
               font-weight:600;text-decoration:none}
+            /* 닉네임 바로 아래 버튼이 붙지 않게 띄운다 (404 페이지는 사이에 .note가 들어간다) */
+            .headline+.btn{margin-top:28px}
             .btn-primary{background:#17171c;color:#fff}
             .btn-secondary{background:#f4f4f6;color:#17171c}
             .note{margin:20px 0 0;font-size:12px;line-height:1.6;color:#a6a6b0}
@@ -252,7 +253,6 @@ public class SharePageRenderer {
               body{background:#0e0e11;color:#f4f4f6}
               .card{background:#1a1a1f;box-shadow:none}
               .initial{background:#f4f4f6;color:#17171c}
-              .stats li{border-color:#2a2a31}
               .btn-primary{background:#f4f4f6;color:#17171c}
               .btn-secondary{background:#26262d;color:#f4f4f6}
             }

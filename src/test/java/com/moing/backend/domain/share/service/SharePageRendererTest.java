@@ -39,7 +39,7 @@ class SharePageRendererTest {
     }
 
     private static SharedProfile profile(String nickname, String profileImageUrl) {
-        return new SharedProfile(12L, nickname, profileImageUrl, TOKEN, 31L, 7L);
+        return new SharedProfile(12L, nickname, profileImageUrl, TOKEN);
     }
 
     @Test
@@ -50,21 +50,33 @@ class SharePageRendererTest {
         assertThat(html)
                 .contains("<meta property=\"og:type\" content=\"profile\">")
                 .contains("<meta property=\"og:title\" content=\"리니님의 모잉 프로필\">")
-                .contains("<meta property=\"og:description\" content=\"리뷰 31개 · 친구 7명\">")
+                .contains("<meta property=\"og:description\" content=\"모잉에서 프로필을 확인해보세요\">")
                 .contains("<meta property=\"og:url\" content=\"https://moing.co.kr/u/" + TOKEN + "\">")
                 .contains("<meta property=\"og:image\" content=\"" + PROFILE_IMAGE + "\">")
                 .contains("<meta name=\"twitter:card\" content=\"summary_large_image\">");
     }
 
     @Test
-    @DisplayName("닉네임, 리뷰 수, 친구 수가 본문에 뜬다")
+    @DisplayName("활동량은 어디에도 드러나지 않는다 - 메타 태그에도, 본문에도")
+    void 활동량을_노출하지_않는다() {
+        String html = renderer().renderProfile(profile("리니", PROFILE_IMAGE), DevicePlatform.IOS);
+
+        assertThat(html)
+                .doesNotContain("리뷰")
+                .doesNotContain("친구")
+                .doesNotContain("class=\"stats\"");
+
+        // 설명을 비우면 카톡 카드가 제목만 남으므로 고정 문구는 남아 있어야 한다
+        assertThat(html).contains("content=\"모잉에서 프로필을 확인해보세요\"");
+    }
+
+    @Test
+    @DisplayName("닉네임과 앱 링크가 본문에 뜬다")
     void 본문에_프로필이_뜬다() {
         String html = renderer().renderProfile(profile("리니", PROFILE_IMAGE), DevicePlatform.IOS);
 
         assertThat(html)
-                .contains("리니")
-                .contains("<b>31</b>")
-                .contains("<b>7</b>")
+                .contains("<h1 class=\"headline\">리니</h1>")
                 .contains("href=\"moing://users/12\"");
     }
 

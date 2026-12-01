@@ -14,6 +14,8 @@ import com.moing.backend.domain.place.repository.PlaceSubscriptionRepository;
 import com.moing.backend.domain.review.entity.Review;
 import com.moing.backend.domain.review.entity.Visibility;
 import com.moing.backend.domain.review.repository.ReviewRepository;
+import com.moing.backend.domain.share.service.ShareProperties;
+import com.moing.backend.domain.share.service.ShareTokenService;
 import com.moing.backend.domain.user.dto.MyReviewListResponse;
 import com.moing.backend.domain.user.dto.NotificationListResponse;
 import com.moing.backend.domain.user.dto.UserProfileResponse;
@@ -60,10 +62,22 @@ public class UserService {
     private final CommentRepository commentRepository;
     private final PieceRepository pieceRepository;
     private final BlockService blockService;
+    private final ShareTokenService shareTokenService;
+    private final ShareProperties shareProperties;
 
+    /**
+     * 내 프로필 조회.
+     *
+     * <p>공유 토큰이 없으면 이 시점에 발급한다(그래서 쓰기 트랜잭션이다). 컬럼이 생기기 전에
+     * 가입한 유저는 백필이 돌기 전이거나 백필이 실패했을 수 있는데, 마이페이지에 들어왔을 때
+     * {@code share_url}이 비어 있으면 공유 버튼을 띄울 수 없다.
+     */
+    @Transactional
     public UserProfileResponse getMyProfile(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        String shareUrl = shareProperties.shareUrl(shareTokenService.ensureIssued(user));
 
         long reviewCount = reviewRepository.countByUserId(userId);
         long placeCount = reviewRepository.countDistinctPlaceIdByUserId(userId);
@@ -78,6 +92,7 @@ public class UserService {
                 user.getEmail(),
                 user.getProfileImageUrl(),
                 user.getProfileUrl(),
+                shareUrl,
                 reviewCount,
                 placeCount,
                 pieceCount,

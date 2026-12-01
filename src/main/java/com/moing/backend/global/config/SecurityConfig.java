@@ -63,6 +63,9 @@ public class SecurityConfig {
                                 "/api/auth/social-login",
                                 "/api/auth/token/refresh",
                                 "/api/admin/login",
+                                // 프로필 공유 공개 랜딩. 카톡·X 크롤러가 토큰 없이 받아가고,
+                                // 링크를 받은 사람도 로그인 없이 열어야 한다
+                                "/u/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"

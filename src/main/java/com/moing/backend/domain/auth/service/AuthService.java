@@ -1,6 +1,7 @@
 package com.moing.backend.domain.auth.service;
 
 import com.moing.backend.domain.auth.dto.*;
+import com.moing.backend.domain.share.service.ShareTokenService;
 import com.moing.backend.domain.user.entity.SocialProvider;
 import com.moing.backend.domain.user.entity.User;
 import com.moing.backend.domain.user.repository.UserRepository;
@@ -26,6 +27,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
+    private final ShareTokenService shareTokenService;
     private final KakaoClient kakaoClient;
     private final GoogleClient googleClient;
     private final AppleClient appleClient;
@@ -52,6 +54,9 @@ public class AuthService {
             if (user.getDeletedAt() != null) {
                 // 탈퇴 후 재가입: 계정 복구 후 신규 유저로 처리 (온보딩 다시 진행)
                 user.restore(request.getFcmToken());
+                // 탈퇴하면 공유 링크가 404가 되는데, 같은 토큰으로 복구되면 탈퇴 전에
+                // 뿌린 링크가 되살아난다. 끊긴 링크는 끊긴 채로 두고 새로 발급한다
+                shareTokenService.rotate(user);
                 isNew = true;
             } else {
                 // 기존 활성 유저: FCM 토큰만 갱신
@@ -70,6 +75,8 @@ public class AuthService {
                     .email(userInfo.email())
                     .fcmToken(request.getFcmToken())
                     .build());
+            // 가입 시점에 발급해 둔다. 마이페이지 첫 진입에서 share_url이 바로 채워진다
+            shareTokenService.ensureIssued(user);
         }
 
         return SocialLoginResponse.builder()

@@ -145,6 +145,28 @@ class ProfileShareControllerTest {
     }
 
     @Test
+    @DisplayName("토큰 뒤에 뭐가 더 붙은 링크도 JSON이 아니라 404 페이지다")
+    void 이상한_경로도_HTML() throws Exception {
+        for (String path : new String[]{"/u/abc/xyz", "/u/"}) {
+            MvcResult result = mockMvc.perform(get(path))
+                    .andExpect(status().isNotFound())
+                    .andReturn();
+
+            assertThat(result.getResponse().getContentAsString())
+                    .as(path)
+                    .startsWith("<!DOCTYPE html>")
+                    .contains("링크를 찾을 수 없어요")
+                    .doesNotContain("\"success\"");
+        }
+    }
+
+    @Test
+    @DisplayName("없는 정적 리소스는 500이 아니라 404다 - 파일이 없는 건 서버 고장이 아니다")
+    void 없는_리소스는_404() throws Exception {
+        mockMvc.perform(get("/og/nope.png")).andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("기본 og:image는 인증 없이 받을 수 있다 - 막히면 카드에 이미지가 안 뜬다")
     void 기본_이미지가_열려있다() throws Exception {
         // 파일이 클래스패스에 실제로 있는지와 /og/** permitAll이 걸렸는지를 함께 본다.

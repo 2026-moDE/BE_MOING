@@ -16,6 +16,15 @@ spring:
           time_zone: Asia/Seoul
     show-sql: true
 
+  # 정적 리소스는 공유 카드의 og:image 하나뿐이다. 링크가 카톡에 뿌려지면 크롤러와
+  # 사람이 같은 이미지를 반복해서 받으므로 길게 캐시시킨다 (바뀌면 파일명을 바꾼다).
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 7d
+          cache-public: true
+
   # 스케줄러 기본값이 단일 스레드라, AI 검열 호출이 늦어지면 혼잡도 갱신까지 함께 밀린다
   task:
     scheduling:
@@ -76,10 +85,12 @@ moing:
     base-url: ${MOING_SHARE_BASE_URL:https://moing.co.kr}
     ios-store-url: ${MOING_SHARE_IOS_STORE_URL:https://apps.apple.com/kr/app/id6790777832}
     android-store-url: ${MOING_SHARE_ANDROID_STORE_URL:https://play.google.com/store/apps/details?id=com.moing.app}
-    # 프로필 이미지가 없는 유저의 og:image 폴백. https 절대 URL이어야 하고
-    # 리다이렉트 없이 바로 이미지가 와야 한다(카카오 크롤러가 리다이렉트를 못 따라간다).
-    # 비워두면 og:image를 아예 넣지 않는다 - 깨진 URL보다 없는 편이 안전하다.
-    default-og-image-url: ${MOING_SHARE_DEFAULT_OG_IMAGE_URL:}
+    # 프로필 이미지가 없는 유저의 og:image 폴백.
+    # 이미지는 앱이 직접 서빙한다(src/main/resources/static/og/default.png). 외부 저장소에
+    # 올려두면 그 파일이 지워졌는지 코드만 봐서는 알 수 없고, 배포와 따로 놀게 된다.
+    # api. 호스트를 쓰는 이유는 apex nginx가 /u/ 만 백엔드로 넘기기 때문이다.
+    # og:image 호스트는 페이지 호스트와 달라도 되고, 이 주소는 리다이렉트 없는 최종 URL이다.
+    default-og-image-url: ${MOING_SHARE_DEFAULT_OG_IMAGE_URL:https://api.moing.co.kr/og/default.png}
 
 springdoc:
   swagger-ui:

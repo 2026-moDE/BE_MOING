@@ -145,6 +145,16 @@ class ProfileShareControllerTest {
     }
 
     @Test
+    @DisplayName("기본 og:image는 인증 없이 받을 수 있다 - 막히면 카드에 이미지가 안 뜬다")
+    void 기본_이미지가_열려있다() throws Exception {
+        // 파일이 클래스패스에 실제로 있는지와 /og/** permitAll이 걸렸는지를 함께 본다.
+        // 둘 중 하나만 틀려도 크롤러는 401이나 404를 받고 이미지 없는 카드를 그린다
+        mockMvc.perform(get("/og/default.png"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "image/png"));
+    }
+
+    @Test
     @DisplayName("조회가 터져도 HTML로 답한다")
     void 실패도_HTML() throws Exception {
         given(profileShareService.findByShareToken(any()))
